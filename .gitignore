@@ -1,0 +1,24 @@
+# Build
+build/
+.gradle/
+
+# Generated/fetched spec (api-spec is SSOT)
+src/main/resources/openapi/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Spring Boot
+HELP.md
+out/

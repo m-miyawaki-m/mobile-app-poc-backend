@@ -1,0 +1,100 @@
+plugins {
+  id 'org.springframework.boot' version '3.3.5'
+  id 'io.spring.dependency-management' version '1.1.6'
+  id 'org.openapi.generator' version '7.8.0'
+  id 'java'
+}
+
+group = 'com.example'
+version = '0.1.0'
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  // Spring Boot
+  implementation 'org.springframework.boot:spring-boot-starter-web'
+  implementation 'org.springframework.boot:spring-boot-starter-security'
+  implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+  // MyBatis + H2
+  implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+  runtimeOnly    'com.h2database:h2'
+  // 将来の Oracle 接続（PoC では未使用）:
+  // runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
+
+  // springdoc-openapi (Swagger UI)
+  implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+
+  // JWT
+  implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+  runtimeOnly    'io.jsonwebtoken:jjwt-impl:0.12.6'
+  runtimeOnly    'io.jsonwebtoken:jjwt-jackson:0.12.6'
+
+  // openapi-generator 出力の依存
+  implementation 'io.swagger.core.v3:swagger-annotations:2.2.22'
+  implementation 'jakarta.validation:jakarta.validation-api'
+  implementation 'jakarta.annotation:jakarta.annotation-api'
+
+  // Test
+  testImplementation 'org.springframework.boot:spring-boot-starter-test'
+  testImplementation 'org.springframework.security:spring-security-test'
+}
+
+tasks.named('test') {
+  useJUnitPlatform()
+}
+
+// ------ Schema-First: api-spec 同期 ------
+def specDir  = file("$projectDir/src/main/resources/openapi")
+def specRepo = 'https://github.com/m-miyawaki-m/mobile-app-poc-api-spec.git'
+
+task syncSpec {
+  group = 'openapi'
+  description = 'api-spec リポジトリを取得または更新する'
+  doLast {
+    if (new File(specDir, '.git').exists()) {
+      println "Pulling api-spec into ${specDir}"
+      exec {
+        commandLine 'git', '-C', specDir.absolutePath, 'pull', '--ff-only'
+      }
+    } else {
+      println "Cloning api-spec into ${specDir}"
+      if (specDir.exists()) specDir.deleteDir()
+      specDir.parentFile.mkdirs()
+      exec {
+        commandLine 'git', 'clone', '--depth', '1', specRepo, specDir.absolutePath
+      }
+    }
+  }
+}
+
+// ------ openapi-generator 設定 ------
+openApiGenerate {
+  generatorName = 'spring'
+  library       = 'spring-boot'
+  inputSpec     = "$projectDir/src/main/resources/openapi/openapi.yaml"
+  outputDir     = "$buildDir/generated"
+  apiPackage    = 'com.example.app.generated.api'
+  modelPackage  = 'com.example.app.generated.model'
+  configOptions = [
+    interfaceOnly        : 'true',
+    useSpringBoot3       : 'true',
+    useJakartaEe         : 'true',
+    skipDefaultInterface : 'true',
+    useTags              : 'true',
+    dateLibrary          : 'java8',
+    openApiNullable      : 'false'
+  ]
+}
+
+sourceSets.main.java.srcDir "$buildDir/generated/src/main/java"
+tasks.named('openApiGenerate').configure { dependsOn tasks.named('syncSpec') }
+tasks.named('compileJava').configure { dependsOn tasks.named('openApiGenerate') }

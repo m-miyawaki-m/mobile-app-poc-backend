@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.app.mapper.ItemMapper">
+
+  <resultMap id="itemResult" type="com.example.app.domain.ItemEntity">
+    <constructor>
+      <idArg  column="id"         javaType="java.lang.String"/>
+      <arg    column="name"       javaType="java.lang.String"/>
+      <arg    column="quantity"   javaType="java.lang.Integer"/>
+      <arg    column="created_at" javaType="java.time.OffsetDateTime"/>
+      <arg    column="updated_at" javaType="java.time.OffsetDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <select id="findAll" resultMap="itemResult">
+    SELECT id, name, quantity, created_at, updated_at
+    FROM items
+    ORDER BY created_at
+  </select>
+
+  <select id="findById" parameterType="string" resultMap="itemResult">
+    SELECT id, name, quantity, created_at, updated_at
+    FROM items
+    WHERE id = #{id}
+  </select>
+
+  <insert id="insert" parameterType="com.example.app.domain.ItemEntity">
+    INSERT INTO items (id, name, quantity, created_at, updated_at)
+    VALUES (#{id}, #{name}, #{quantity}, #{createdAt}, #{updatedAt})
+  </insert>
+
+  <update id="update" parameterType="com.example.app.domain.ItemEntity">
+    UPDATE items
+       SET name = #{name},
+           quantity = #{quantity},
+           updated_at = #{updatedAt}
+     WHERE id = #{id}
+  </update>
+
+  <delete id="deleteById" parameterType="string">
+    DELETE FROM items WHERE id = #{id}
+  </delete>
+
+</mapper>
